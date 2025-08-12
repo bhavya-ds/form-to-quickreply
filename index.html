@@ -107,35 +107,68 @@
   </div>
 
   <script>
-    const webhookURL = "https://script.google.com/macros/s/AKfycbwxvKYUcQVKaMWPNIG6P6jJikyODLyoqaWRLS2SlZfJugF7c6FVew58QfwjTY6q6hSrRA/exec"; // replace with yours
+    const webhookURL = "https://api.quickreply.ai/webhook/company/6891e6a08929d39f96feae3d_c/key/rePgzdZLaGz8zNLc5";
+
+    function getFormData() {
+      return {
+        name: document.getElementById("field1").value,
+        email: document.getElementById("field2").value,
+        phone: document.getElementById("phone").value,
+        country: document.getElementById("country").value,
+        problem: document.getElementById("problem").value
+      };
+    }
 
     function sendEvent(eventType, payload = {}) {
+      const formData = getFormData();
+      const webhookPayload = {
+        ...formData,
+        lead_source: eventType,
+        ...payload
+      };
+
+      console.log('Sending webhook:', {
+        url: webhookURL,
+        payload: webhookPayload
+      });
+
       fetch(webhookURL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventType, ...payload })
+        body: JSON.stringify(webhookPayload)
+      })
+      .then(response => {
+        console.log('Webhook response status:', response.status);
+        console.log('Webhook response:', response);
+        return response.text();
+      })
+      .then(data => {
+        console.log('Webhook response data:', data);
+      })
+      .catch(error => {
+        console.error('Webhook error:', error);
       });
     }
 
     // Field-level listeners
     document.getElementById("field1").addEventListener("blur", () => {
-      sendEvent("field_1_completed", { field: "name" });
+      sendEvent("Website_Form_field_completed", { field: "name" });
     });
 
     document.getElementById("field2").addEventListener("blur", () => {
-      sendEvent("field_2_completed", { field: "email" });
+      sendEvent("Website_Form_field_completed", { field: "email" });
     });
 
     document.getElementById("phone").addEventListener("blur", () => {
-      sendEvent("phone_completed", { field: "phone" });
+      sendEvent("Website_Form_field_completed", { field: "phone" });
     });
 
     document.getElementById("country").addEventListener("change", () => {
-      sendEvent("country_selected", { value: document.getElementById("country").value });
+      sendEvent("Website_Form_field_completed", { field: "country" });
     });
 
     document.getElementById("problem").addEventListener("blur", () => {
-      sendEvent("problem_entered", {});
+      sendEvent("Website_Form_field_completed", { field: "problem" });
     });
 
     // Drop-off detection
@@ -143,12 +176,12 @@
     document.getElementById("leadForm").addEventListener("submit", (e) => {
       e.preventDefault();
       formSubmitted = true;
-      sendEvent("form_submitted");
+      sendEvent("Website_Form_submitted");
     });
 
     window.addEventListener("beforeunload", () => {
       if (!formSubmitted) {
-        sendEvent("form_dropped_off");
+        sendEvent("Website_Form_dropoff");
       }
     });
   </script>
