@@ -108,79 +108,136 @@
 
   <script>
     const webhookURL = "https://api.quickreply.ai/webhook/company/6891e6a08929d39f96feae3d_c/key/rePgzdZLaGz8zNLc5";
+    const websiteFormLink = window.location.href; // Get current form URL
 
     function getFormData() {
       return {
-        name: document.getElementById("field1").value,
-        email: document.getElementById("field2").value,
-        phone: document.getElementById("phone").value,
-        country: document.getElementById("country").value,
-        problem: document.getElementById("problem").value
+        name: document.getElementById("field1").value.trim(),
+        email: document.getElementById("field2").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        country: document.getElementById("country").value.trim(),
+        problem: document.getElementById("problem").value.trim(),
+        website_form_link: websiteFormLink
       };
+    }
+
+    function hasValidData(formData) {
+      // Check if we have at least some meaningful data
+      // Allow webhook if name OR phone is filled, or if we have any other field data
+      return formData.name.length > 0 || 
+             formData.phone.length > 0 || 
+             formData.email.length > 0 || 
+             formData.country.length > 0 || 
+             formData.problem.length > 0;
     }
 
     function sendEvent(eventType, payload = {}) {
       const formData = getFormData();
-      const webhookPayload = {
-        ...formData,
-        lead_source: eventType,
-        ...payload
-      };
+      
+      // Only send webhook if we have valid data or it's a dropoff event
+      if (eventType === "Website_Form_dropoff" || hasValidData(formData)) {
+        const webhookPayload = {
+          ...formData,
+          lead_source: eventType,
+          ...payload
+        };
 
-      console.log('Sending webhook:', {
-        url: webhookURL,
-        payload: webhookPayload
-      });
+        console.log('Sending webhook:', {
+          payload: webhookPayload
+        });
 
-      fetch(webhookURL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(webhookPayload)
-      })
-      .then(response => {
-        console.log('Webhook response status:', response.status);
-        console.log('Webhook response:', response);
-        return response.text();
-      })
-      .then(data => {
-        console.log('Webhook response data:', data);
-      })
-      .catch(error => {
-        console.error('Webhook error:', error);
-      });
+        fetch(webhookURL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(webhookPayload)
+        })
+        .then(response => {
+          console.log('Webhook response status:', response.status);
+          console.log('Webhook response:', response);
+          return response.text();
+        })
+        .then(data => {
+          console.log('Webhook response data:', data);
+        })
+        .catch(error => {
+          console.error('Webhook error:', error);
+        });
+      } else {
+        console.log('Skipping webhook - insufficient data:', formData);
+      }
     }
 
-    // Field-level listeners
+    // Field-level listeners - only trigger if field has content
     document.getElementById("field1").addEventListener("blur", () => {
-      sendEvent("Website_Form_field_completed", { field: "name" });
+      const nameValue = document.getElementById("field1").value.trim();
+      if (nameValue.length > 0) {
+        sendEvent("Website_Form_field_completed", { field: "name" });
+      }
     });
 
     document.getElementById("field2").addEventListener("blur", () => {
-      sendEvent("Website_Form_field_completed", { field: "email" });
+      const emailValue = document.getElementById("field2").value.trim();
+      if (emailValue.length > 0) {
+        sendEvent("Website_Form_field_completed", { field: "email" });
+      }
     });
 
     document.getElementById("phone").addEventListener("blur", () => {
-      sendEvent("Website_Form_field_completed", { field: "phone" });
+      const phoneValue = document.getElementById("phone").value.trim();
+      if (phoneValue.length > 0) {
+        sendEvent("Website_Form_field_completed", { field: "phone" });
+      }
     });
 
     document.getElementById("country").addEventListener("change", () => {
-      sendEvent("Website_Form_field_completed", { field: "country" });
+      const countryValue = document.getElementById("country").value.trim();
+      if (countryValue.length > 0) {
+        sendEvent("Website_Form_field_completed", { field: "country" });
+      }
     });
 
     document.getElementById("problem").addEventListener("blur", () => {
-      sendEvent("Website_Form_field_completed", { field: "problem" });
+      const problemValue = document.getElementById("problem").value.trim();
+      if (problemValue.length > 0) {
+        sendEvent("Website_Form_field_completed", { field: "problem" });
+      }
     });
 
-    // Drop-off detection
+    // Form submission - validate required fields
     let formSubmitted = false;
     document.getElementById("leadForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      
+      const formData = getFormData();
+      
+      // Validate required fields
+      if (!formData.name || !formData.phone) {
+        alert("Please fill in your name and phone number (required fields).");
+        return;
+      }
+      
       formSubmitted = true;
       sendEvent("Website_Form_submitted");
+      
+      // Show success message
+      alert("Thank you! Your form has been submitted successfully.");
+      
+      // Optional: Clear form after successful submission
+      document.getElementById("leadForm").reset();
+    });
+
+    // Drop-off detection - only send if user has started filling the form
+    let hasUserInteracted = false;
+    
+    // Track if user has started filling the form
+    document.querySelectorAll('input, select, textarea').forEach(element => {
+      element.addEventListener('input', () => {
+        hasUserInteracted = true;
+      });
     });
 
     window.addEventListener("beforeunload", () => {
-      if (!formSubmitted) {
+      if (!formSubmitted && hasUserInteracted) {
         sendEvent("Website_Form_dropoff");
       }
     });
