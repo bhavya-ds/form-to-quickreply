@@ -84,17 +84,17 @@
         <label for="country">Country</label>
         <select id="country" name="country">
           <option value="">Select</option>
-          <option value="India">India</option>
-          <option value="USA">USA</option>
-          <option value="UK">UK</option>
-          <option value="Germany">Germany</option>
-          <option value="Other">Other</option>
+          <option value="India" data-code="+91">India (+91)</option>
+          <option value="USA" data-code="+1">USA (+1)</option>
+          <option value="UK" data-code="+44">UK (+44)</option>
+          <option value="Germany" data-code="+49">Germany (+49)</option>
+          <option value="Other" data-code="+">Other</option>
         </select>
       </div>
 
       <div class="form-group">
         <label for="phone">Phone</label>
-        <input type="tel" id="phone" name="phone" placeholder="+91 9876543210" pattern="[0-9]{10,15}" required />
+        <input type="tel" id="phone" name="phone" placeholder="Enter phone number" pattern="[0-9]{10,15}" required />
       </div>
 
       <div class="form-group">
@@ -111,10 +111,16 @@
     const websiteFormLink = window.location.href; // Get current form URL
 
     function getFormData() {
+      const countrySelect = document.getElementById("country");
+      const selectedOption = countrySelect.options[countrySelect.selectedIndex];
+      const countryCode = selectedOption ? selectedOption.dataset.code : "";
+      const phoneNumber = document.getElementById("phone").value.trim();
+      const fullPhoneNumber = countryCode && phoneNumber ? `${countryCode}${phoneNumber}` : phoneNumber;
+
       return {
         name: document.getElementById("field1").value.trim(),
         email: document.getElementById("field2").value.trim(),
-        phone: document.getElementById("phone").value.trim(),
+        phone: fullPhoneNumber,
         country: document.getElementById("country").value.trim(),
         problem: document.getElementById("problem").value.trim(),
         website_form_link: websiteFormLink
@@ -200,6 +206,21 @@
       const problemValue = document.getElementById("problem").value.trim();
       if (problemValue.length > 0) {
         sendEvent("Website_Form_field_completed", { field: "problem" });
+      }
+    });
+
+    // Auto-format phone number with country code
+    document.getElementById("country").addEventListener("change", function() {
+      const phoneInput = document.getElementById("phone");
+      const selectedOption = this.options[this.selectedIndex];
+      const countryCode = selectedOption ? selectedOption.dataset.code : "";
+      const currentPhone = phoneInput.value.trim();
+      
+      // If there's already a phone number, format it with country code
+      if (currentPhone && countryCode) {
+        // Remove any existing country code
+        const cleanPhone = currentPhone.replace(/^\+?\d{1,4}/, '');
+        phoneInput.value = cleanPhone;
       }
     });
 
